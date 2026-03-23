@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login — CMC</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+</head>
+<body>
+<div class="login-page">
+  <div class="login-card">
+    <div class="login-card-header">
+      <div class="login-icon">🎓</div>
+      <h1>Concept Model College of Science & Technology</h1>
+      <p>Administration Panel</p>
+    </div>
+
+    <div class="login-card-body">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }}" style="margin-bottom:16px;">
+          <span>{{ message }}</span>
+          <button class="alert-close" onclick="this.parentElement.remove()">×</button>
+        </div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('login') }}" id="loginForm">
+        <div class="form-group" style="margin-bottom:18px;">
+          <label class="form-label">Username</label>
+          <input type="text" name="username" class="form-control"
+                 placeholder="Enter admin username"
+                 autocomplete="username" required autofocus
+                 value="{{ request.form.get('username', '') }}">
+        </div>
+
+        <div class="form-group" style="margin-bottom:24px;">
+          <label class="form-label">Password</label>
+          <div style="position:relative;">
+            <input type="password" name="password" id="pwdInput" class="form-control"
+                   placeholder="Enter password"
+                   autocomplete="current-password" required>
+            <button type="button" onclick="togglePwd()"
+                    style="position:absolute;right:12px;top:50%;transform:translateY(-50%);
+                           background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:16px;">
+              👁
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg">
+          Sign In to Admin Panel
+        </button>
+      </form>
+
+      <div style="text-align:center; margin-top:20px; font-size:12px; color:var(--text-muted);">
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function togglePwd() {
+  const el = document.getElementById('pwdInput');
+  el.type = el.type === 'password' ? 'text' : 'password';
+}
+</script>
+</body>
+</html>

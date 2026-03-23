@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Collect Fee — CMC{% endblock %}
+{% block page_title %}Collect Fee{% endblock %}
+{% block breadcrumb %}Fee Management › Collect Fee{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Fee Collection</h1>
+    <p>Record a fee payment for a student. Partial payments are supported.</p>
+  </div>
+</div>
+
+<div style="display:grid; grid-template-columns: 1fr 1fr; gap:24px; flex-wrap:wrap;">
+
+  <!-- Left: Student + Fee Status -->
+  <div>
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-header"><div class="card-title">👤 Select Student</div></div>
+      <div class="card-body">
+        <div class="form-group">
+          <label class="form-label">Student</label>
+          <select id="studentSelect" class="form-select"
+                  onchange="loadStudentFee(this.value)">
+            <option value="">— Choose a student —</option>
+            {% for s in all_students %}
+            <option value="{{ s.id }}" {{ 'selected' if student and student.id == s.id }}>
+              {{ s.roll_number }} — {{ s.full_name }} ({{ s.class_name }}, {{ s.faculty }})
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fee Status Panel -->
+    <div class="card" id="feeStatusPanel" style="{{ 'display:block' if student else 'display:none' }}">
+      <div class="card-header"><div class="card-title">💰 Fee Status</div></div>
+      <div class="card-body" style="padding:16px;">
+        {% if student %}
+        <div class="d-flex align-center gap-12" style="margin-bottom:16px;">
+          <div class="student-avatar-lg" style="width:52px;height:52px;font-size:22px;border-radius:12px;">
+            {{ student.full_name[0] | upper }}
+          </div>
+          <div>
+            <div style="font-weight:700; font-size:16px;">{{ student.full_name }}</div>
+            <div class="mono" style="font-size:12px; color:var(--text-muted);">{{ student.roll_number }}</div>
+          </div>
+        </div>
+        {% endif %}
+
+        <div class="fee-breakdown" id="feeBreakdown">
+          <div class="fee-row">
+            <span>Total Fee Assigned</span>
+            <span class="fee-amount" id="totalFeeDisplay">
+              PKR {{ '{:,.0f}'.format(student.total_fee) if student else '0' }}
+            </span>
+          </div>
+          <div class="fee-row collected">
+            <span>✓ Total Collected</span>
+            <span class="fee-amount" id="paidDisplay">
+              PKR {{ '{:,.0f}'.format(student.total_paid) if student else '0' }}
+            </span>
+          </div>
+          <div class="fee-row remaining">
+            <span>⏳ Remaining Balance</span>
+            <span class="fee-amount" id="remainingDisplay">
+              PKR {{ '{:,.0f}'.format(student.remaining_fee) if student else '0' }}
+            </span>
+          </div>
+        </div>
+
+        {% if student %}
+        {% if student.remaining_fee > 0 %}
+        <button class="btn btn-outline btn-sm" style="margin-top:12px;"
+                onclick="fillMax()">
+          ↑ Fill Maximum Amount
+        </button>
+        {% else %}
+        <div class="badge badge-success" style="display:block; text-align:center; padding:10px; margin-top:12px;">
+          ✓ Fee Fully Paid — No Balance Due
+        </div>
+        {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Payment Form -->
+  <div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">💳 Payment Entry</div></div>
+      <div class="card-body">
+        {% if student and student.fee_assignment_id and student.remaining_fee > 0 %}
+        <form method="POST" action="{{ url_for('collect_fee_route') }}" id="collectForm">
+          <input type="hidden" name="student_id" value="{{ student.id }}">
+
+          <div class="form-group" style="margin-bottom:18px;">
+            <label class="form-label">Amount to Collect (PKR) <span class="required">*</span></label>
+            <input type="number" name="amount" id="amountInput" class="form-control"
+                   min="1" step="1"
+                   max="{{ student.remaining_fee | int }}"
+                   placeholder="Enter amount..."
+                   required autofocus>
+            <div class="form-hint">
+              Maximum: PKR {{ '{:,.0f}'.format(student.remaining_fee) }}
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:18px;">
+            <label class="form-label">Payment Method <span class="required">*</span></label>
+            <select name="payment_method" class="form-select" required>
+              <option value="Cash" selected>💵 Cash</option>
+              <option value="Bank Transfer">🏦 Bank Transfer</option>
+              <option value="Cheque">📋 Cheque</option>
+              <option value="Online">📱 Online Payment</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom:24px;">
+            <label class="form-label">Remarks (Optional)</label>
+            <input type="text" name="remarks" class="form-control"
+                   placeholder="e.g. First installment, partial payment...">
+          </div>
+
+          <button type="submit" class="btn btn-success btn-block btn-lg">
+            ✓ Collect & Generate Receipt
+          </button>
+        </form>
+
+        {% elif student and not student.fee_assignment_id %}
+        <div class="empty-state">
+          <div class="empty-icon">📋</div>
+          <h3>Fee Not Assigned</h3>
+          <p>Please assign a fee structure first before collecting.</p>
+          <a href="{{ url_for('assign_fee_route') }}?student_id={{ student.id }}"
+             class="btn btn-accent" style="margin-top:12px;">Assign Fee Now</a>
+        </div>
+
+        {% elif student and student.remaining_fee <= 0 %}
+        <div class="empty-state">
+          <div class="empty-icon">✅</div>
+          <h3>Fee Fully Cleared</h3>
+          <p>This student has no outstanding balance.</p>
+        </div>
+
+        {% else %}
+        <div class="empty-state">
+          <div class="empty-icon">💳</div>
+          <h3>Select a Student</h3>
+          <p>Choose a student from the left panel to enter payment details.</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function loadStudentFee(studentId) {
+  if (!studentId) {
+    document.getElementById('feeStatusPanel').style.display = 'none';
+    return;
+  }
+  window.location.href = '/fee/collect?student_id=' + studentId;
+}
+
+function fillMax() {
+  const remaining = {{ student.remaining_fee if student else 0 }};
+  document.getElementById('amountInput').value = Math.floor(remaining);
+}
+
+// Validate amount doesn't exceed remaining
+const form = document.getElementById('collectForm');
+if (form) {
+  form.addEventListener('submit', function(e) {
+    const amount = parseFloat(document.getElementById('amountInput').value);
+    const remaining = {{ student.remaining_fee if student else 0 }};
+    if (amount > remaining + 0.01) {
+      e.preventDefault();
+      alert('Amount cannot exceed remaining balance of PKR ' + remaining.toLocaleString());
+    }
+  });
+}
+</script>
+{% endblock %}

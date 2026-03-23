@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% block title %}Students — CMC{% endblock %}
+{% block page_title %}All Students{% endblock %}
+{% block breadcrumb %}Students{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Student Records</h1>
+    <p>{{ total }} student{{ 's' if total != 1 }} found</p>
+  </div>
+  <div class="btn-group">
+    <a href="{{ url_for('add_student') }}" class="btn btn-primary">+ Register Student</a>
+  </div>
+</div>
+
+<!-- ─── Filter Bar ────────────────────────────────────── -->
+<form method="GET" action="{{ url_for('students') }}">
+  <div class="filter-bar">
+    <div class="filter-group search-input-wrap" style="flex:2; min-width:200px;">
+      <div class="filter-label">Search</div>
+      <div style="position:relative;">
+        <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);">🔍</span>
+        <input type="text" name="search" class="form-control" style="padding-left:36px;"
+               placeholder="Name, roll number, father, contact..."
+               value="{{ filters.get('search', '') }}">
+      </div>
+    </div>
+
+    <div class="filter-group">
+      <div class="filter-label">Class</div>
+      <select name="class_name" class="form-select">
+        <option value="">All Classes</option>
+        <option value="First Year"  {{ 'selected' if filters.get('class_name') == 'First Year' }}>First Year</option>
+        <option value="Second Year" {{ 'selected' if filters.get('class_name') == 'Second Year' }}>Second Year</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <div class="filter-label">Faculty</div>
+      <select name="faculty" class="form-select">
+        <option value="">All Faculties</option>
+        {% for f in ['Pre-Medical', 'Pre-Engineering', 'Computer Science', 'Arts'] %}
+        <option value="{{ f }}" {{ 'selected' if filters.get('faculty') == f }}>{{ f }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <div class="filter-label">Session</div>
+      <select name="session" class="form-select">
+        <option value="">All Sessions</option>
+        {% for s in sessions %}
+        <option value="{{ s }}" {{ 'selected' if filters.get('session') == s }}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="filter-group" style="min-width:auto; flex:0;">
+      <div class="filter-label">&nbsp;</div>
+      <div style="display:flex; gap:8px;">
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a href="{{ url_for('students') }}" class="btn btn-outline">Reset</a>
+      </div>
+    </div>
+  </div>
+</form>
+
+<!-- ─── Students Table ───────────────────────────────── -->
+<div class="card">
+  <div class="table-wrapper">
+    {% if students %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Roll No.</th>
+          <th>Student Name</th>
+          <th>Father's Name</th>
+          <th>Class</th>
+          <th>Faculty</th>
+          <th>Session</th>
+          <th>Total Fee</th>
+          <th>Paid</th>
+          <th>Remaining</th>
+          <th>Status</th>
+          <th style="text-align:center;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td style="color:var(--text-muted); font-size:12px;">{{ loop.index }}</td>
+          <td><span class="mono" style="font-size:12.5px;">{{ s.roll_number }}</span></td>
+          <td>
+            <a href="{{ url_for('view_student', student_id=s.id) }}"
+               style="font-weight:600; color:var(--navy);">{{ s.full_name }}</a>
+            <div style="font-size:11.5px; color:var(--text-muted);">{{ s.gender }}</div>
+          </td>
+          <td>{{ s.father_name }}</td>
+          <td><span class="badge badge-navy">{{ s.class_name }}</span></td>
+          <td><span class="badge badge-accent">{{ s.faculty }}</span></td>
+          <td style="font-size:12.5px;">{{ s.session }}</td>
+          <td>
+            {% if s.total_fee > 0 %}
+            <span class="mono" style="font-size:12.5px;">PKR {{ '{:,.0f}'.format(s.total_fee) }}</span>
+            {% else %}
+            <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if s.total_paid > 0 %}
+            <span class="mono text-success" style="font-size:12.5px;">PKR {{ '{:,.0f}'.format(s.total_paid) }}</span>
+            {% else %}
+            <span class="text-muted">PKR 0</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if s.total_fee > 0 %}
+              {% if s.remaining_fee <= 0 %}
+                <span class="badge badge-success">Cleared</span>
+              {% elif s.remaining_fee == s.total_fee %}
+                <span class="badge badge-danger">PKR {{ '{:,.0f}'.format(s.remaining_fee) }}</span>
+              {% else %}
+                <span class="badge badge-warning">PKR {{ '{:,.0f}'.format(s.remaining_fee) }}</span>
+              {% endif %}
+            {% else %}
+              <span class="badge badge-muted">No Fee</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge {{ 'badge-success' if s.status == 'Active' else 'badge-muted' }}">
+              {{ s.status }}
+            </span>
+          </td>
+          <td>
+            <div style="display:flex; gap:5px; justify-content:center; flex-wrap:wrap;">
+              <a href="{{ url_for('view_student', student_id=s.id) }}"
+                 class="btn btn-info btn-sm" title="View Profile">👁</a>
+              <a href="{{ url_for('edit_student', student_id=s.id) }}"
+                 class="btn btn-outline btn-sm" title="Edit">✏️</a>
+              <a href="{{ url_for('assign_fee_route') }}?student_id={{ s.id }}"
+                 class="btn btn-accent btn-sm" title="Assign/Edit Fee">💰</a>
+              <a href="{{ url_for('collect_fee_route') }}?student_id={{ s.id }}"
+                 class="btn btn-success btn-sm" title="Collect Fee">💳</a>
+              <button class="btn btn-danger btn-sm"
+                      onclick="confirmDelete({{ s.id }}, '{{ s.full_name }}')"
+                      title="Delete">🗑</button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">👨‍🎓</div>
+      <h3>No Students Found</h3>
+      <p>
+        {% if filters %}
+          Try adjusting your filters, or
+          <a href="{{ url_for('students') }}" style="color:var(--info);">clear all filters</a>.
+        {% else %}
+          <a href="{{ url_for('add_student') }}" style="color:var(--info);">Register the first student</a> to get started.
+        {% endif %}
+      </p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ─── Delete Confirmation Modal ────────────────────── -->
+<div id="deleteModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.5);
+     z-index:1000; align-items:center; justify-content:center;">
+  <div style="background:var(--white); border-radius:16px; padding:32px; max-width:400px;
+              width:90%; box-shadow:var(--shadow-lg); text-align:center;">
+    <div style="font-size:48px; margin-bottom:12px;">⚠️</div>
+    <h3 style="font-family:'DM Sans'; margin-bottom:8px;">Confirm Delete</h3>
+    <p style="color:var(--text-secondary); font-size:14px; margin-bottom:20px;">
+      Are you sure you want to delete <strong id="deleteStudentName"></strong>?
+      This will permanently remove all fee records and transactions.
+    </p>
+    <form id="deleteForm" method="POST" style="display:inline;">
+      <div style="display:flex; gap:10px; justify-content:center;">
+        <button type="button" onclick="closeDeleteModal()" class="btn btn-outline">Cancel</button>
+        <button type="submit" class="btn btn-danger">Yes, Delete Permanently</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function confirmDelete(id, name) {
+  document.getElementById('deleteStudentName').textContent = name;
+  document.getElementById('deleteForm').action = `/students/${id}/delete`;
+  document.getElementById('deleteModal').style.display = 'flex';
+}
+
+function closeDeleteModal() {
+  document.getElementById('deleteModal').style.display = 'none';
+}
+
+// Close modal on backdrop click
+document.getElementById('deleteModal').addEventListener('click', function(e) {
+  if (e.target === this) closeDeleteModal();
+});
+</script>
+{% endblock %}

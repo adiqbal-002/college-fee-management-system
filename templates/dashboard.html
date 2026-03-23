@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — CMC{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block breadcrumb %}Overview{% endblock %}
+
+{% block content %}
+
+<!-- ─── Stats Cards ──────────────────────────────────── -->
+<div class="stats-grid">
+  <div class="stat-card students">
+    <div class="stat-icon">👨‍🎓</div>
+    <div class="stat-label">Total Students</div>
+    <div class="stat-value">{{ stats.total_students | int }}</div>
+    <div class="stat-sub">Active enrolled students</div>
+  </div>
+
+  <div class="stat-card assigned">
+    <div class="stat-icon">📋</div>
+    <div class="stat-label">Total Assigned Fee</div>
+    <div class="stat-value" style="font-size:20px;">
+      PKR {{ '{:,.0f}'.format(stats.total_assigned) }}
+    </div>
+    <div class="stat-sub">Across all students</div>
+  </div>
+
+  <div class="stat-card collected">
+    <div class="stat-icon">✅</div>
+    <div class="stat-label">Total Collected</div>
+    <div class="stat-value" style="font-size:20px;">
+      PKR {{ '{:,.0f}'.format(stats.total_collected) }}
+    </div>
+    <div class="stat-sub">
+      {% if stats.total_assigned > 0 %}
+        {{ '{:.1f}'.format(stats.total_collected / stats.total_assigned * 100) }}% collected
+      {% else %}0% collected{% endif %}
+    </div>
+  </div>
+
+  <div class="stat-card remaining">
+    <div class="stat-icon">⏳</div>
+    <div class="stat-label">Total Remaining</div>
+    <div class="stat-value" style="font-size:20px;">
+      PKR {{ '{:,.0f}'.format(stats.total_remaining) }}
+    </div>
+    <div class="stat-sub">Outstanding balance</div>
+  </div>
+</div>
+
+<!-- ─── Quick Actions ────────────────────────────────── -->
+<div class="card mb-20" style="margin-bottom:24px;">
+  <div class="card-header">
+    <div class="card-title">⚡ Quick Actions</div>
+  </div>
+  <div class="card-body">
+    <div class="quick-actions">
+      <a href="{{ url_for('add_student') }}" class="quick-action-card">
+        <div class="qa-icon navy">👤</div>
+        <div class="qa-label">Add Student</div>
+        <div class="qa-desc">Register a new student</div>
+      </a>
+      <a href="{{ url_for('assign_fee_route') }}" class="quick-action-card">
+        <div class="qa-icon accent">📋</div>
+        <div class="qa-label">Assign Fee</div>
+        <div class="qa-desc">Set fee for a student</div>
+      </a>
+      <a href="{{ url_for('collect_fee_route') }}" class="quick-action-card">
+        <div class="qa-icon teal">💰</div>
+        <div class="qa-label">Collect Fee</div>
+        <div class="qa-desc">Record a payment</div>
+      </a>
+      <a href="{{ url_for('reports') }}" class="quick-action-card">
+        <div class="qa-icon info">📊</div>
+        <div class="qa-label">Generate Reports</div>
+        <div class="qa-desc">View fee reports</div>
+      </a>
+    </div>
+  </div>
+</div>
+
+<div style="display:grid; grid-template-columns: 1fr 1fr; gap:24px; flex-wrap:wrap;">
+
+  <!-- ─── Recent Transactions ─────────────────────────── -->
+  <div class="card" style="grid-column: 1 / -1;">
+    <div class="card-header">
+      <div class="card-title">🧾 Recent Transactions</div>
+      <a href="{{ url_for('transaction_report') }}" class="btn btn-outline btn-sm">View All</a>
+    </div>
+    <div class="table-wrapper">
+      {% if stats.recent_transactions %}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Receipt #</th>
+            <th>Student</th>
+            <th>Class / Faculty</th>
+            <th>Amount Paid</th>
+            <th>Method</th>
+            <th>Date & Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tx in stats.recent_transactions %}
+          <tr>
+            <td><span class="mono badge badge-muted">{{ tx.receipt_number }}</span></td>
+            <td>
+              <div style="font-weight:600;">{{ tx.full_name }}</div>
+              <div style="font-size:11.5px; color:var(--text-muted);">{{ tx.roll_number }}</div>
+            </td>
+            <td>
+              <span class="badge badge-navy">{{ tx.class_name }}</span>
+              <span class="badge badge-accent" style="margin-left:4px;">{{ tx.faculty }}</span>
+            </td>
+            <td>
+              <span class="text-success fw-bold mono">PKR {{ '{:,.0f}'.format(tx.amount_paid) }}</span>
+            </td>
+            <td><span class="badge badge-info">{{ tx.payment_method }}</span></td>
+            <td style="font-size:12px; color:var(--text-muted);">{{ tx.collected_at }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">💳</div>
+        <h3>No Transactions Yet</h3>
+        <p>Fee payments will appear here once collected.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+
+<!-- ─── Fee Collection Progress ────────────────────────── -->
+{% if stats.total_assigned > 0 %}
+<div class="card" style="margin-top:24px;">
+  <div class="card-header">
+    <div class="card-title">📈 Collection Overview</div>
+  </div>
+  <div class="card-body">
+    <div style="margin-bottom:12px; display:flex; justify-content:space-between; font-size:13px;">
+      <span>Collection Progress</span>
+      <span class="fw-bold">
+        {{ '{:.1f}'.format(stats.total_collected / stats.total_assigned * 100) }}%
+      </span>
+    </div>
+    <div class="progress-bar-wrap" style="height:12px;">
+      <div class="progress-bar-fill"
+           style="width:{{ [stats.total_collected / stats.total_assigned * 100, 100] | min | round(1) }}%">
+      </div>
+    </div>
+    <div style="display:flex; gap:24px; margin-top:16px; flex-wrap:wrap;">
+      <div>
+        <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em;">Assigned</div>
+        <div class="mono fw-bold" style="font-size:16px;">PKR {{ '{:,.0f}'.format(stats.total_assigned) }}</div>
+      </div>
+      <div>
+        <div style="font-size:11px; color:var(--success); text-transform:uppercase; letter-spacing:.06em;">Collected</div>
+        <div class="mono fw-bold text-success" style="font-size:16px;">PKR {{ '{:,.0f}'.format(stats.total_collected) }}</div>
+      </div>
+      <div>
+        <div style="font-size:11px; color:var(--danger); text-transform:uppercase; letter-spacing:.06em;">Remaining</div>
+        <div class="mono fw-bold text-danger" style="font-size:16px;">PKR {{ '{:,.0f}'.format(stats.total_remaining) }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

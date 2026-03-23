@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block title %}Fee Reports — CMC{% endblock %}
+{% block page_title %}Fee Reports{% endblock %}
+{% block breadcrumb %}Reports{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Fee Reports</h1>
+    <p>Generate filtered reports by class, faculty, session, or individual student.</p>
+  </div>
+  <div class="btn-group no-print">
+    {% if report_data %}
+    <button onclick="window.print()" class="btn btn-outline">🖨️ Print Report</button>
+    {% endif %}
+    <a href="{{ url_for('transaction_report') }}" class="btn btn-info">📋 Transactions Report</a>
+  </div>
+</div>
+
+<!-- ─── Filter Form ────────────────────────────────────── -->
+<form method="GET" action="{{ url_for('reports') }}" class="no-print">
+  <div class="filter-bar">
+    <div class="filter-group">
+      <div class="filter-label">Class</div>
+      <select name="class_name" class="form-select">
+        <option value="">All Classes</option>
+        <option value="First Year"  {{ 'selected' if filters.get('class_name') == 'First Year' }}>First Year</option>
+        <option value="Second Year" {{ 'selected' if filters.get('class_name') == 'Second Year' }}>Second Year</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <div class="filter-label">Faculty</div>
+      <select name="faculty" class="form-select">
+        <option value="">All Faculties</option>
+        {% for f in ['Pre-Medical', 'Pre-Engineering', 'Computer Science', 'Arts'] %}
+        <option value="{{ f }}" {{ 'selected' if filters.get('faculty') == f }}>{{ f }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <div class="filter-label">Session</div>
+      <select name="session" class="form-select">
+        <option value="">All Sessions</option>
+        {% for s in sessions %}
+        <option value="{{ s }}" {{ 'selected' if filters.get('session') == s }}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <div class="filter-label">Individual Student</div>
+      <select name="student_id" class="form-select">
+        <option value="">All Students</option>
+        {% for s in all_students %}
+        <option value="{{ s.id }}" {{ 'selected' if filters.get('student_id') == s.id|string }}>
+          {{ s.roll_number }} — {{ s.full_name }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="filter-group" style="min-width:auto; flex:0;">
+      <div class="filter-label">&nbsp;</div>
+      <div style="display:flex; gap:8px;">
+        <button type="submit" class="btn btn-primary">Generate</button>
+        <a href="{{ url_for('reports') }}" class="btn btn-outline">Reset</a>
+      </div>
+    </div>
+  </div>
+</form>
+
+{% if report_data %}
+
+<!-- ─── Summary Strip ─────────────────────────────────── -->
+<div class="summary-strip">
+  <div class="sum-item">
+    <div class="sum-label">Students</div>
+    <div class="sum-value">{{ summary.total_students }}</div>
+  </div>
+  <div class="sum-item">
+    <div class="sum-label">Total Assigned</div>
+    <div class="sum-value gold">PKR {{ '{:,.0f}'.format(summary.total_assigned) }}</div>
+  </div>
+  <div class="sum-item">
+    <div class="sum-label">Total Collected</div>
+    <div class="sum-value green">PKR {{ '{:,.0f}'.format(summary.total_collected) }}</div>
+  </div>
+  <div class="sum-item">
+    <div class="sum-label">Total Remaining</div>
+    <div class="sum-value red">PKR {{ '{:,.0f}'.format(summary.total_remaining) }}</div>
+  </div>
+  <div class="sum-item">
+    <div class="sum-label">Collection Rate</div>
+    <div class="sum-value">
+      {% if summary.total_assigned > 0 %}
+      {{ '{:.1f}'.format(summary.total_collected / summary.total_assigned * 100) }}%
+      {% else %}—{% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- ─── Report Table ──────────────────────────────────── -->
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">📊 Fee Report
+      {% if filters %}
+      — Filtered:
+      {% if filters.get('class_name') %} {{ filters.class_name }}{% endif %}
+      {% if filters.get('faculty') %} / {{ filters.faculty }}{% endif %}
+      {% if filters.get('session') %} / {{ filters.session }}{% endif %}
+      {% endif %}
+    </div>
+    <span class="badge badge-muted">{{ report_data | length }} records</span>
+  </div>
+  <div class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Roll No.</th>
+          <th>Student Name</th>
+          <th>Class</th>
+          <th>Faculty</th>
+          <th>Session</th>
+          <th>Reg. Fee</th>
+          <th>Col. Fee</th>
+          <th>Exam Fee</th>
+          <th>Other</th>
+          <th>Total</th>
+          <th>Paid</th>
+          <th>Remaining</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in report_data %}
+        <tr>
+          <td style="color:var(--text-muted); font-size:12px;">{{ loop.index }}</td>
+          <td><span class="mono" style="font-size:12px;">{{ r.roll_number }}</span></td>
+          <td>
+            <a href="{{ url_for('view_student', student_id=r.id) }}"
+               style="font-weight:600; color:var(--navy);">{{ r.full_name }}</a>
+          </td>
+          <td><span class="badge badge-navy">{{ r.class_name }}</span></td>
+          <td><span class="badge badge-accent">{{ r.faculty }}</span></td>
+          <td style="font-size:12px;">{{ r.session }}</td>
+          <td class="mono" style="font-size:12px;">{{ '{:,.0f}'.format(r.registration_fee) if r.registration_fee else '—' }}</td>
+          <td class="mono" style="font-size:12px;">{{ '{:,.0f}'.format(r.college_fee) if r.college_fee else '—' }}</td>
+          <td class="mono" style="font-size:12px;">{{ '{:,.0f}'.format(r.exam_fee) if r.exam_fee else '—' }}</td>
+          <td class="mono" style="font-size:12px;">{{ '{:,.0f}'.format(r.enrollment_fee + r.improvement_fee + r.other_fee) if (r.enrollment_fee + r.improvement_fee + r.other_fee) else '—' }}</td>
+          <td><span class="mono fw-bold" style="font-size:12.5px;">PKR {{ '{:,.0f}'.format(r.total_fee) }}</span></td>
+          <td><span class="mono text-success fw-bold" style="font-size:12.5px;">PKR {{ '{:,.0f}'.format(r.total_paid) }}</span></td>
+          <td>
+            {% if r.remaining_fee <= 0 %}
+            <span class="mono text-success" style="font-size:12px;">—</span>
+            {% else %}
+            <span class="mono text-danger fw-bold" style="font-size:12.5px;">PKR {{ '{:,.0f}'.format(r.remaining_fee) }}</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge
+              {% if r.payment_status == 'Fully Paid' %}badge-success
+              {% elif r.payment_status == 'Partially Paid' %}badge-warning
+              {% else %}badge-danger{% endif %}">
+              {{ r.payment_status }}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr style="background:var(--off-white); font-weight:700;">
+          <td colspan="10" style="padding:12px 14px; font-size:13px;">TOTALS</td>
+          <td class="mono" style="padding:12px 14px;">PKR {{ '{:,.0f}'.format(summary.total_assigned) }}</td>
+          <td class="mono text-success" style="padding:12px 14px;">PKR {{ '{:,.0f}'.format(summary.total_collected) }}</td>
+          <td class="mono text-danger" style="padding:12px 14px;">PKR {{ '{:,.0f}'.format(summary.total_remaining) }}</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+
+{% elif request.args %}
+<div class="card">
+  <div class="card-body">
+    <div class="empty-state">
+      <div class="empty-icon">📊</div>
+      <h3>No Records Found</h3>
+      <p>No students match the selected filters. Try adjusting your criteria.</p>
+    </div>
+  </div>
+</div>
+
+{% else %}
+<div class="card">
+  <div class="card-body">
+    <div class="empty-state">
+      <div class="empty-icon">📊</div>
+      <h3>Generate a Report</h3>
+      <p>Use the filters above and click <strong>Generate</strong> to view the fee report.</p>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

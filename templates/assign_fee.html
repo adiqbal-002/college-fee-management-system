@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}Assign Fee — CMC{% endblock %}
+{% block page_title %}Assign Fee{% endblock %}
+{% block breadcrumb %}Fee Management › Assign Fee{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Assign / Update Fee Structure</h1>
+    <p>Set or update the fee breakdown for a registered student.</p>
+  </div>
+</div>
+
+<div style="display:grid; grid-template-columns: 1fr 1fr; gap:24px; flex-wrap:wrap;">
+
+  <!-- Student Selector -->
+  <div>
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-header"><div class="card-title">👤 Select Student</div></div>
+      <div class="card-body">
+        <div class="form-group">
+          <label class="form-label">Search & Select Student</label>
+          <select id="studentSelect" class="form-select"
+                  onchange="window.location.href='/fee/assign?student_id='+this.value">
+            <option value="">— Choose a student —</option>
+            {% for s in all_students %}
+            <option value="{{ s.id }}"
+                    {{ 'selected' if student and student.id == s.id }}>
+              {{ s.roll_number }} — {{ s.full_name }} ({{ s.class_name }}, {{ s.faculty }}, {{ s.session }})
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </div>
+
+    {% if student %}
+    <!-- Student Info Preview -->
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-header"><div class="card-title">📋 Student Details</div></div>
+      <div class="card-body">
+        <div class="d-flex align-center gap-12" style="margin-bottom:16px;">
+          <div class="student-avatar-lg" style="width:52px;height:52px;font-size:22px;border-radius:12px;">
+            {{ student.full_name[0] | upper }}
+          </div>
+          <div>
+            <div style="font-weight:700; font-size:16px;">{{ student.full_name }}</div>
+            <div class="mono" style="font-size:12px; color:var(--text-muted);">{{ student.roll_number }}</div>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <span class="badge badge-navy">{{ student.class_name }}</span>
+          <span class="badge badge-accent">{{ student.faculty }}</span>
+          <span class="badge badge-info">{{ student.session }}</span>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Fee Form -->
+  <div>
+    {% if student %}
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          💰 Fee Structure
+          {% if existing_fee %}
+          <span class="badge badge-warning" style="margin-left:8px;">Updating Existing</span>
+          {% endif %}
+        </div>
+      </div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('assign_fee_route') }}" id="feeForm">
+          <input type="hidden" name="student_id" value="{{ student.id }}">
+
+          <div class="form-grid" style="grid-template-columns:1fr 1fr;">
+            <div class="form-group">
+              <label class="form-label">Registration Fee</label>
+              <input type="number" name="registration_fee" class="form-control fee-input"
+                     min="0" step="1" placeholder="0"
+                     value="{{ existing_fee.registration_fee if existing_fee else '' }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Enrollment Fee</label>
+              <input type="number" name="enrollment_fee" class="form-control fee-input"
+                     min="0" step="1" placeholder="0"
+                     value="{{ existing_fee.enrollment_fee if existing_fee else '' }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">College Fee</label>
+              <input type="number" name="college_fee" class="form-control fee-input"
+                     min="0" step="1" placeholder="0"
+                     value="{{ existing_fee.college_fee if existing_fee else '' }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Exam Fee</label>
+              <input type="number" name="exam_fee" class="form-control fee-input"
+                     min="0" step="1" placeholder="0"
+                     value="{{ existing_fee.exam_fee if existing_fee else '' }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Improvement Fee</label>
+              <input type="number" name="improvement_fee" class="form-control fee-input"
+                     min="0" step="1" placeholder="0"
+                     value="{{ existing_fee.improvement_fee if existing_fee else '' }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Other Fee</label>
+              <input type="number" name="other_fee" class="form-control fee-input"
+                     min="0" step="1" placeholder="0"
+                     value="{{ existing_fee.other_fee if existing_fee else '' }}">
+            </div>
+            <div class="form-group full">
+              <label class="form-label">Other Fee Description</label>
+              <input type="text" name="other_fee_desc" class="form-control"
+                     placeholder="e.g. Sports Fee, Lab Fee..."
+                     value="{{ existing_fee.other_fee_desc if existing_fee else '' }}">
+            </div>
+          </div>
+
+          <!-- Auto Total -->
+          <div style="background:var(--navy); color:var(--white); border-radius:10px;
+                      padding:16px 20px; margin:16px 0; display:flex;
+                      justify-content:space-between; align-items:center;">
+            <span style="font-size:14px; opacity:0.8;">Total Fee</span>
+            <span id="totalDisplay" class="mono" style="font-size:22px; font-weight:700; color:var(--accent);">
+              PKR 0
+            </span>
+          </div>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="submit" class="btn btn-primary btn-lg">
+              {{ '✓ Update Fee Structure' if existing_fee else '✓ Assign Fee' }}
+            </button>
+            <a href="{{ url_for('view_student', student_id=student.id) }}" class="btn btn-outline btn-lg">
+              Cancel
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    {% if existing_fee %}
+    <!-- Collection status reminder -->
+    <div style="background:var(--warning-light); border:1px solid #ffeeba; border-radius:10px;
+                padding:14px 18px; margin-top:16px; font-size:13px; color:var(--warning);">
+      <strong>⚠️ Note:</strong> This student has already paid
+      <strong>PKR {{ '{:,.0f}'.format(student.total_paid) }}</strong>.
+      Reducing the total fee below the amount already collected is not allowed.
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="card">
+      <div class="card-body">
+        <div class="empty-state">
+          <div class="empty-icon">📋</div>
+          <h3>Select a Student</h3>
+          <p>Choose a student from the dropdown to assign or update their fee structure.</p>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Auto-calculate total fee from all inputs
+function calcTotal() {
+  const inputs = document.querySelectorAll('.fee-input');
+  let total = 0;
+  inputs.forEach(inp => {
+    total += parseFloat(inp.value || 0);
+  });
+  document.getElementById('totalDisplay').textContent =
+    'PKR ' + total.toLocaleString('en-PK', {minimumFractionDigits: 0});
+}
+
+document.querySelectorAll('.fee-input').forEach(inp => {
+  inp.addEventListener('input', calcTotal);
+});
+
+// Initialize on load
+calcTotal();
+</script>
+{% endblock %}

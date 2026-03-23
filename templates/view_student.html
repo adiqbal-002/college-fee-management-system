@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+{% block title %}{{ student.full_name }} — CMC{% endblock %}
+{% block page_title %}Student Profile{% endblock %}
+{% block breadcrumb %}<a href="{{ url_for('students') }}">Students</a> <span class="breadcrumb-sep">›</span> {{ student.full_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ student.full_name }}</h1>
+    <p>Roll No: <strong class="mono">{{ student.roll_number }}</strong> &nbsp;|&nbsp; {{ student.class_name }} — {{ student.faculty }}</p>
+  </div>
+  <div class="btn-group no-print">
+    <a href="{{ url_for('edit_student', student_id=student.id) }}" class="btn btn-outline">✏️ Edit Info</a>
+    <a href="{{ url_for('assign_fee_route') }}?student_id={{ student.id }}" class="btn btn-accent">📋 Fee Structure</a>
+    {% if student.fee_assignment_id and student.remaining_fee > 0 %}
+    <a href="{{ url_for('collect_fee_route') }}?student_id={{ student.id }}" class="btn btn-success">💳 Collect Fee</a>
+    {% endif %}
+    <a href="{{ url_for('students') }}" class="btn btn-outline">← Back</a>
+  </div>
+</div>
+
+<div style="display:grid; grid-template-columns: 2fr 1fr; gap:24px; flex-wrap:wrap;">
+
+  <!-- Left Column -->
+  <div style="display:flex; flex-direction:column; gap:20px;">
+
+    <!-- Student Info Card -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">👤 Personal & Academic Details</div>
+        <span class="badge {{ 'badge-success' if student.status == 'Active' else 'badge-muted' }}">
+          {{ student.status }}
+        </span>
+      </div>
+      <div class="card-body">
+        <div class="student-profile">
+          <div class="student-avatar-lg">{{ student.full_name[0] | upper }}</div>
+          <div class="profile-info">
+            <div class="profile-name">{{ student.full_name }}</div>
+            <div class="profile-meta">
+              <span class="badge badge-navy">{{ student.class_name }}</span>
+              <span class="badge badge-accent">{{ student.faculty }}</span>
+              <span class="badge badge-info">{{ student.session }}</span>
+              <span class="badge {{ 'badge-success' if student.gender == 'Male' else 'badge-warning' }}">{{ student.gender }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="profile-detail-grid" style="margin-top:24px;">
+          <div class="detail-item">
+            <div class="detail-label">Roll Number</div>
+            <div class="detail-value mono">{{ student.roll_number }}</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">Father's Name</div>
+            <div class="detail-value">{{ student.father_name }}</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">Contact Number</div>
+            <div class="detail-value mono">{{ student.contact_number }}</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">WhatsApp (Guardian)</div>
+            <div class="detail-value mono">{{ student.whatsapp_number or '—' }}</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">Address</div>
+            <div class="detail-value">{{ student.address or '—' }}</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">Registered On</div>
+            <div class="detail-value" style="font-size:12.5px;">{{ student.created_at }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Transaction History -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🧾 Payment History</div>
+        <span class="badge badge-muted">{{ transactions | length }} payment{{ 's' if transactions|length != 1 }}</span>
+      </div>
+      <div class="table-wrapper">
+        {% if transactions %}
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Receipt #</th>
+              <th>Amount</th>
+              <th>Method</th>
+              <th>Collected By</th>
+              <th>Date & Time</th>
+              <th class="no-print">Print</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for tx in transactions %}
+            <tr>
+              <td><span class="mono badge badge-muted">{{ tx.receipt_number }}</span></td>
+              <td><span class="mono fw-bold text-success">PKR {{ '{:,.0f}'.format(tx.amount_paid) }}</span></td>
+              <td><span class="badge badge-info">{{ tx.payment_method }}</span></td>
+              <td style="font-size:12.5px;">{{ tx.collected_by }}</td>
+              <td style="font-size:12px; color:var(--text-muted);">{{ tx.collected_at }}</td>
+              <td class="no-print">
+                <a href="{{ url_for('print_receipt', receipt_number=tx.receipt_number) }}"
+                   class="btn btn-outline btn-sm" target="_blank">🖨️</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+          <div class="empty-icon">💳</div>
+          <h3>No Payments Recorded</h3>
+          <p>Payment history will appear here after fee collection.</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Right Column: Fee Summary -->
+  <div>
+    <div class="card" style="position:sticky; top:80px;">
+      <div class="card-header">
+        <div class="card-title">💰 Fee Summary</div>
+      </div>
+      <div class="card-body" style="padding:16px;">
+
+        {% if student.fee_assignment_id %}
+        <!-- Fee Breakdown -->
+        <div class="fee-breakdown">
+          {% if student.registration_fee > 0 %}
+          <div class="fee-row">
+            <span>Registration Fee</span>
+            <span class="fee-amount">PKR {{ '{:,.0f}'.format(student.registration_fee) }}</span>
+          </div>
+          {% endif %}
+          {% if student.enrollment_fee > 0 %}
+          <div class="fee-row">
+            <span>Enrollment Fee</span>
+            <span class="fee-amount">PKR {{ '{:,.0f}'.format(student.enrollment_fee) }}</span>
+          </div>
+          {% endif %}
+          {% if student.college_fee > 0 %}
+          <div class="fee-row">
+            <span>College Fee</span>
+            <span class="fee-amount">PKR {{ '{:,.0f}'.format(student.college_fee) }}</span>
+          </div>
+          {% endif %}
+          {% if student.exam_fee > 0 %}
+          <div class="fee-row">
+            <span>Exam Fee</span>
+            <span class="fee-amount">PKR {{ '{:,.0f}'.format(student.exam_fee) }}</span>
+          </div>
+          {% endif %}
+          {% if student.improvement_fee > 0 %}
+          <div class="fee-row">
+            <span>Improvement Fee</span>
+            <span class="fee-amount">PKR {{ '{:,.0f}'.format(student.improvement_fee) }}</span>
+          </div>
+          {% endif %}
+          {% if student.other_fee > 0 %}
+          <div class="fee-row">
+            <span>{{ student.other_fee_desc or 'Other Fee' }}</span>
+            <span class="fee-amount">PKR {{ '{:,.0f}'.format(student.other_fee) }}</span>
+          </div>
+          {% endif %}
+
+          <div class="fee-row total">
+            <span>Total Fee</span>
+            <span class="fee-amount">PKR {{ '{:,.0f}'.format(student.total_fee) }}</span>
+          </div>
+          <div class="fee-row collected">
+            <span>✓ Collected</span>
+            <span class="fee-amount">PKR {{ '{:,.0f}'.format(student.total_paid) }}</span>
+          </div>
+          <div class="fee-row remaining">
+            <span>⏳ Remaining</span>
+            <span class="fee-amount">PKR {{ '{:,.0f}'.format(student.remaining_fee) }}</span>
+          </div>
+        </div>
+
+        <!-- Progress -->
+        {% if student.total_fee > 0 %}
+        <div style="margin-top:14px;">
+          {% set pct = (student.total_paid / student.total_fee * 100) | round(1) %}
+          <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:6px;">
+            <span style="color:var(--text-muted);">Collection Progress</span>
+            <span class="fw-bold">{{ pct }}%</span>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar-fill" style="width:{{ [pct, 100] | min }}%;"></div>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if student.remaining_fee > 0 %}
+        <a href="{{ url_for('collect_fee_route') }}?student_id={{ student.id }}"
+           class="btn btn-success btn-block no-print" style="margin-top:14px;">
+          💳 Collect Fee
+        </a>
+        {% else %}
+        <div class="badge badge-success" style="display:block; text-align:center; padding:10px; margin-top:14px; font-size:13px;">
+          ✓ Fee Fully Paid
+        </div>
+        {% endif %}
+
+        <a href="{{ url_for('assign_fee_route') }}?student_id={{ student.id }}"
+           class="btn btn-outline btn-block btn-sm no-print" style="margin-top:8px;">
+          ✏️ Update Fee Structure
+        </a>
+
+        {% else %}
+        <div style="text-align:center; padding:20px;">
+          <div style="font-size:36px; margin-bottom:10px;">📋</div>
+          <p style="color:var(--text-muted); font-size:13px; margin-bottom:14px;">No fee has been assigned to this student yet.</p>
+          <a href="{{ url_for('assign_fee_route') }}?student_id={{ student.id }}"
+             class="btn btn-accent btn-block">Assign Fee Now</a>
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

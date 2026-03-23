@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Transaction History — CMC{% endblock %}
+{% block page_title %}Transaction History{% endblock %}
+{% block breadcrumb %}Reports › Transactions{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Fee Transaction History</h1>
+    <p>Complete log of all fee payments collected.</p>
+  </div>
+  <div class="btn-group no-print">
+    {% if transactions %}
+    <button onclick="window.print()" class="btn btn-outline">🖨️ Print</button>
+    {% endif %}
+    <a href="{{ url_for('reports') }}" class="btn btn-info">📊 Fee Reports</a>
+  </div>
+</div>
+
+<!-- Filter Form -->
+<form method="GET" action="{{ url_for('transaction_report') }}" class="no-print">
+  <div class="filter-bar">
+    <div class="filter-group">
+      <div class="filter-label">Class</div>
+      <select name="class_name" class="form-select">
+        <option value="">All</option>
+        <option value="First Year"  {{ 'selected' if filters.get('class_name') == 'First Year' }}>First Year</option>
+        <option value="Second Year" {{ 'selected' if filters.get('class_name') == 'Second Year' }}>Second Year</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">Faculty</div>
+      <select name="faculty" class="form-select">
+        <option value="">All</option>
+        {% for f in ['Pre-Medical', 'Pre-Engineering', 'Computer Science', 'Arts'] %}
+        <option value="{{ f }}" {{ 'selected' if filters.get('faculty') == f }}>{{ f }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">Session</div>
+      <select name="session" class="form-select">
+        <option value="">All</option>
+        {% for s in sessions %}
+        <option value="{{ s }}" {{ 'selected' if filters.get('session') == s }}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">Date From</div>
+      <input type="date" name="date_from" class="form-control"
+             value="{{ filters.get('date_from', '') }}">
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">Date To</div>
+      <input type="date" name="date_to" class="form-control"
+             value="{{ filters.get('date_to', '') }}">
+    </div>
+    <div class="filter-group" style="min-width:auto; flex:0;">
+      <div class="filter-label">&nbsp;</div>
+      <div style="display:flex; gap:8px;">
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a href="{{ url_for('transaction_report') }}" class="btn btn-outline">Reset</a>
+      </div>
+    </div>
+  </div>
+</form>
+
+{% if transactions %}
+<div class="summary-strip" style="margin-bottom:16px;">
+  <div class="sum-item">
+    <div class="sum-label">Total Transactions</div>
+    <div class="sum-value">{{ transactions | length }}</div>
+  </div>
+  <div class="sum-item">
+    <div class="sum-label">Total Amount</div>
+    <div class="sum-value gold">PKR {{ '{:,.0f}'.format(total_amount) }}</div>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  {% if transactions %}
+  <div class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Receipt No.</th>
+          <th>Student</th>
+          <th>Roll No.</th>
+          <th>Class</th>
+          <th>Faculty</th>
+          <th>Amount Paid</th>
+          <th>Method</th>
+          <th>Collected By</th>
+          <th>Remarks</th>
+          <th>Date & Time</th>
+          <th class="no-print">Receipt</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for tx in transactions %}
+        <tr>
+          <td style="color:var(--text-muted); font-size:12px;">{{ loop.index }}</td>
+          <td><span class="mono badge badge-muted" style="font-size:11px;">{{ tx.receipt_number }}</span></td>
+          <td>
+            <a href="{{ url_for('view_student', student_id=tx.student_id) }}"
+               style="font-weight:600; color:var(--navy);">{{ tx.full_name }}</a>
+          </td>
+          <td class="mono" style="font-size:12px;">{{ tx.roll_number }}</td>
+          <td><span class="badge badge-navy">{{ tx.class_name }}</span></td>
+          <td><span class="badge badge-accent">{{ tx.faculty }}</span></td>
+          <td><span class="mono fw-bold text-success" style="font-size:13px;">PKR {{ '{:,.0f}'.format(tx.amount_paid) }}</span></td>
+          <td><span class="badge badge-info">{{ tx.payment_method }}</span></td>
+          <td style="font-size:12.5px;">{{ tx.collected_by }}</td>
+          <td style="font-size:12.5px; color:var(--text-muted);">{{ tx.remarks or '—' }}</td>
+          <td style="font-size:12px; color:var(--text-muted); white-space:nowrap;">{{ tx.collected_at }}</td>
+          <td class="no-print">
+            <a href="{{ url_for('print_receipt', receipt_number=tx.receipt_number) }}"
+               class="btn btn-outline btn-sm" target="_blank">🖨️</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr style="background:var(--off-white); font-weight:700;">
+          <td colspan="6" style="padding:12px 14px; font-size:13px;">TOTAL</td>
+          <td class="mono text-success" style="padding:12px 14px; font-size:14px;">
+            PKR {{ '{:,.0f}'.format(total_amount) }}
+          </td>
+          <td colspan="5"></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">
+    <div class="empty-state">
+      <div class="empty-icon">🧾</div>
+      <h3>{% if request.args %}No Transactions Found{% else %}No Transactions Yet{% endif %}</h3>
+      <p>{% if request.args %}Try adjusting your filters.{% else %}Transactions will appear here after fee collection.{% endif %}</p>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

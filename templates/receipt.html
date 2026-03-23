@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Receipt {{ receipt.receipt_number }} — College MS{% endblock %}
+{% block page_title %}Fee Receipt{% endblock %}
+{% block breadcrumb %}Receipt{% endblock %}
+
+{% block content %}
+<div style="max-width:640px; margin:0 auto;">
+
+  <!-- Action Buttons -->
+  <div class="btn-group no-print" style="margin-bottom:20px;">
+    <button onclick="window.print()" class="btn btn-primary btn-lg">🖨️ Print Receipt</button>
+    <a href="{{ url_for('view_student', student_id=receipt.student_id) }}" class="btn btn-outline btn-lg">
+      ← Back to Student
+    </a>
+    <a href="{{ url_for('collect_fee_route') }}?student_id={{ receipt.student_id }}" class="btn btn-success btn-lg">
+      💳 New Payment
+    </a>
+  </div>
+
+  <!-- Receipt Card -->
+  <div class="receipt-wrapper">
+
+    <!-- Header -->
+    <div class="receipt-header">
+      <div style="font-size:36px; margin-bottom:8px;">🎓</div>
+      <h1>Concept Model College of Science & Technology</h1>
+      <div class="receipt-subtitle">Official Fee Receipt</div>
+    </div>
+
+    <!-- Body -->
+    <div class="receipt-body">
+      <div class="receipt-number">
+        Receipt No: <strong>{{ receipt.receipt_number }}</strong>
+        &nbsp;&nbsp;|&nbsp;&nbsp;
+        Date: {{ receipt.collected_at[:10] }}
+        &nbsp;&nbsp;|&nbsp;&nbsp;
+        Time: {{ receipt.collected_at[11:16] if receipt.collected_at|length > 10 else '' }}
+      </div>
+
+      <!-- Student Details -->
+      <div style="margin-bottom:20px; padding-bottom:16px; border-bottom:1px solid var(--border);">
+        <div style="font-size:11px; text-transform:uppercase; letter-spacing:.07em;
+                    color:var(--text-muted); margin-bottom:10px;">Student Information</div>
+        <div class="receipt-row">
+          <span class="rlabel">Student Name</span>
+          <span class="rvalue">{{ receipt.full_name }}</span>
+        </div>
+        <div class="receipt-row">
+          <span class="rlabel">Father's Name</span>
+          <span class="rvalue">{{ receipt.father_name }}</span>
+        </div>
+        <div class="receipt-row">
+          <span class="rlabel">Roll Number</span>
+          <span class="rvalue mono">{{ receipt.roll_number }}</span>
+        </div>
+        <div class="receipt-row">
+          <span class="rlabel">Class</span>
+          <span class="rvalue">{{ receipt.class_name }}</span>
+        </div>
+        <div class="receipt-row">
+          <span class="rlabel">Faculty</span>
+          <span class="rvalue">{{ receipt.faculty }}</span>
+        </div>
+        <div class="receipt-row">
+          <span class="rlabel">Academic Session</span>
+          <span class="rvalue">{{ receipt.session }}</span>
+        </div>
+      </div>
+
+      <!-- Payment Details -->
+      <div style="margin-bottom:8px;">
+        <div style="font-size:11px; text-transform:uppercase; letter-spacing:.07em;
+                    color:var(--text-muted); margin-bottom:10px;">Payment Details</div>
+        <div class="receipt-row">
+          <span class="rlabel">Payment Method</span>
+          <span class="rvalue">{{ receipt.payment_method }}</span>
+        </div>
+        {% if receipt.remarks %}
+        <div class="receipt-row">
+          <span class="rlabel">Remarks</span>
+          <span class="rvalue">{{ receipt.remarks }}</span>
+        </div>
+        {% endif %}
+        <div class="receipt-row">
+          <span class="rlabel">Received By</span>
+          <span class="rvalue">{{ receipt.collected_by }}</span>
+        </div>
+      </div>
+
+      <!-- Amount Box -->
+      <div class="receipt-amount-box">
+        <div class="amt-label">Amount Paid</div>
+        <div class="amt-value">PKR {{ '{:,.0f}'.format(receipt.amount_paid) }}</div>
+      </div>
+
+      <!-- Fee Summary -->
+      <div style="background:var(--off-white); border-radius:8px; padding:14px 16px;">
+        <div class="receipt-row">
+          <span class="rlabel">Total Fee Assigned</span>
+          <span class="rvalue mono">PKR {{ '{:,.0f}'.format(receipt.total_fee) }}</span>
+        </div>
+        <div class="receipt-row">
+          <span class="rlabel" style="color:var(--success);">✓ Total Paid (incl. this)</span>
+          <span class="rvalue mono text-success">PKR {{ '{:,.0f}'.format(receipt.cumulative_paid) }}</span>
+        </div>
+        <div class="receipt-row" style="border-bottom:none;">
+          <span class="rlabel" style="color:{{ 'var(--success)' if receipt.remaining_after <= 0 else 'var(--danger)' }};">
+            {{ '✓ Balance Cleared' if receipt.remaining_after <= 0 else '⏳ Remaining Balance' }}
+          </span>
+          <span class="rvalue mono" style="color:{{ 'var(--success)' if receipt.remaining_after <= 0 else 'var(--danger)' }};">
+            PKR {{ '{:,.0f}'.format(receipt.remaining_after if receipt.remaining_after > 0 else 0) }}
+          </span>
+        </div>
+      </div>
+
+      {% if receipt.remaining_after <= 0 %}
+      <div style="text-align:center; margin-top:16px;">
+        <span class="badge badge-success" style="padding:10px 20px; font-size:14px;">
+          ✓ FEE FULLY CLEARED
+        </span>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Footer -->
+    <div class="receipt-footer">
+      <div>This is a computer-generated receipt. No signature required.</div>
+      <div style="margin-top:4px;">Keep this receipt for your records.</div>
+      <div style="margin-top:8px; font-size:11px; opacity:0.6;">
+        Printed on {{ receipt.collected_at[:10] }} at {{ receipt.collected_at[11:16] if receipt.collected_at|length > 10 else '' }}
+      </div>
+    </div>
+
+  </div><!-- end receipt-wrapper -->
+
+</div>
+{% endblock %}
